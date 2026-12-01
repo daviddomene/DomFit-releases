@@ -1,0 +1,29 @@
+name: Publicar versión
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Crear la release con la APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          APK="apk/DomFit-${TAG}.apk"
+          test -f "$APK"
+          NOTAS="notas/${TAG}.md"
+          [ -f "$NOTAS" ] || echo "Nueva versión de DomFit." > "$NOTAS"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "DomFit ${TAG}" --notes-file "$NOTAS" --latest
+          fi
