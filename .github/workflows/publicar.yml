@@ -2,7 +2,9 @@ name: Publicar versión
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['version.txt']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,8 +18,8 @@ jobs:
       - name: Crear la release con la APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
+          TAG="v$(tr -d ' \n\r' < version.txt)"
           APK="apk/DomFit-${TAG}.apk"
           test -f "$APK"
           NOTAS="notas/${TAG}.md"
@@ -25,5 +27,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" --title "DomFit ${TAG}" --notes-file "$NOTAS" --latest
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "DomFit ${TAG}" --notes-file "$NOTAS" --latest
           fi
